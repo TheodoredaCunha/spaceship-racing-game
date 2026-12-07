@@ -4,6 +4,12 @@ import { randomAt } from './terrain/generation/noise.js';
 export const CHECKPOINT_RADIUS = 40;
 export const CHECKPOINT_HEIGHT = 10000;
 
+// Yellow beam parameters
+export const BEAM_HEIGHT = 20;  // ~5x plane height (plane is ~4.4 units)
+export const BEAM_INNER_RADIUS = 30;
+export const BEAM_OUTER_RADIUS = 40;
+export const MAX_ALTITUDE_OFFSET = 300;  // Max height above ground for zone
+
 export function createCheckpoint(x, z, sequence, yaw) {
   const angle = -yaw + (randomAt(sequence, 0, WORLD_SEED) - 0.5) * Math.PI / 3;
   const distance = 1500 + randomAt(sequence, 1, WORLD_SEED) * 500;
@@ -33,14 +39,26 @@ export function reachedCheckpoint(previous, current, checkpoint, ground) {
     start = Math.max(start, (-b - root) / (2 * a));
     end = Math.min(end, (-b + root) / (2 * a));
   }
+  
+  // Must pass through yellow beam zone (height-restricted)
   const dy = current.y - previous.y;
+  
+  // Yellow zone varies with terrain height
+  // Minimum: ground level (where beam starts)
+  // Maximum: ground + MAX_ALTITUDE_OFFSET
+  const beamBottom = ground;  // Min passable altitude
+  const beamTop = ground + MAX_ALTITUDE_OFFSET;  // Max passable altitude
+  
   if (dy === 0) {
-    if (previous.y < ground || previous.y > ground + CHECKPOINT_HEIGHT) return false;
+    // Not changing altitude - must be within yellow beam
+    if (previous.y < beamBottom || previous.y > beamTop) return false;
   } else {
-    const t1 = (ground - previous.y) / dy;
-    const t2 = (ground + CHECKPOINT_HEIGHT - previous.y) / dy;
+    // Find time range when altitude is within beam
+    const t1 = (beamBottom - previous.y) / dy;
+    const t2 = (beamTop - previous.y) / dy;
     start = Math.max(start, Math.min(t1, t2));
     end = Math.min(end, Math.max(t1, t2));
   }
+  
   return start <= end;
 }
