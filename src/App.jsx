@@ -117,12 +117,47 @@ function Spaceship({ controls, onSpeedChange, shipRef, terrainRef }) {
 function FlightScene({ controls, onSpeedChange, onCompassChange }) {
   const shipRef = useRef();
   const terrainRef = useRef();
+  
+  // Generate stars
+  const starsRef = useRef(null);
+  useEffect(() => {
+    if (!starsRef.current) return;
+    
+    const starCount = 1500;
+    const positions = new Float32Array(starCount * 3);
+    const colors = new Float32Array(starCount * 3);
+    
+    for (let i = 0; i < starCount; i++) {
+      // Random position on sphere (far away)
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(Math.random() * 2 - 1);
+      const radius = 10000;
+      
+      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = radius * Math.cos(phi);
+      
+      // Vary brightness
+      const brightness = 0.5 + Math.random() * 0.5;
+      colors[i * 3] = brightness;
+      colors[i * 3 + 1] = brightness;
+      colors[i * 3 + 2] = brightness;
+    }
+    
+    starsRef.current.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    starsRef.current.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }, []);
+  
   return (
     <>
-      <color attach="background" args={['#94bfc3']} />
-      <fog attach="fog" args={['#94bfc3', viewDistance * 0.55, viewDistance]} />
-      <hemisphereLight args={['#d2e7e2', '#324b4a', 0.85]} />
-      <directionalLight position={[8, 12, 5]} color="#ffe4b2" intensity={1.9} />
+      <color attach="background" args={['#000000']} />
+      <fog attach="fog" args={['#000000', viewDistance * 0.55, viewDistance]} />
+      <points ref={starsRef}>
+        <bufferGeometry />
+        <pointsMaterial size={8} sizeAttenuation={true} vertexColors={true} />
+      </points>
+      <ambientLight intensity={0.4} />
+      <directionalLight position={[8, 12, 5]} color="#ffffff" intensity={0.9} />
       <Spaceship controls={controls} onSpeedChange={onSpeedChange} shipRef={shipRef} terrainRef={terrainRef} />
       <TerrainWorld shipRef={shipRef} managerRef={terrainRef} />
       <Checkpoint shipRef={shipRef} terrainRef={terrainRef} onCompassChange={onCompassChange} />
@@ -227,6 +262,7 @@ export default function App() {
           <span><kbd>S</kbd> Reverse</span>
           <span><kbd>Shift</kbd> Boost</span>
           <span><kbd>Space</kbd> Brake</span>
+          <span><kbd>R</kbd> Reset</span>
           <span><kbd>Esc</kbd> Release mouse</span>
         </div>
         <div className="sector-info">
