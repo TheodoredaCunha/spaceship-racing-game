@@ -13,10 +13,19 @@ function Spaceship({ controls, onSpeedChange, shipRef, terrainRef }) {
   const velocity = useRef(new THREE.Vector3());
   const rotation = useRef({ yaw: 0, pitch: 0, roll: 0 });
   const { camera } = useThree();
+  const initialPosition = useRef(new THREE.Vector3(0, 50, 0));
 
   useFrame((_, frameDelta) => {
     const ship = shipRef.current;
     if (!ship) return;
+
+    // Reset position with R key
+    if (controls.keys.has('r')) {
+      ship.position.copy(initialPosition.current);
+      velocity.current.set(0, 0, 0);
+      rotation.current = { yaw: 0, pitch: 0, roll: 0 };
+      controls.keys.delete('r');
+    }
 
     const dt = Math.min(frameDelta, 0.05);
     const keys = controls.keys;
