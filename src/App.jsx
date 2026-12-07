@@ -50,8 +50,13 @@ function Spaceship({ controls, onSpeedChange, shipRef, terrainRef }) {
       velocity.current.addScaledVector(forward, -acceleration * dt);
     }
 
-    // Light drag gives the ship a space-like glide rather than instant stopping.
-    velocity.current.multiplyScalar(Math.pow(0.994, dt * 60));
+    // Spacebar to brake
+    if (keys.has(' ')) {
+      velocity.current.multiplyScalar(0.92);
+    } else {
+      // Light drag gives the ship a space-like glide rather than instant stopping.
+      velocity.current.multiplyScalar(Math.pow(0.994, dt * 60));
+    }
     const maxSpeed = boost ? 500 : 400;
     if (velocity.current.length() > maxSpeed) velocity.current.setLength(maxSpeed);
 
@@ -212,6 +217,7 @@ export default function App() {
           <span><kbd>W</kbd> Thrust</span>
           <span><kbd>S</kbd> Reverse</span>
           <span><kbd>Shift</kbd> Boost</span>
+          <span><kbd>Space</kbd> Brake</span>
           <span><kbd>Esc</kbd> Release mouse</span>
         </div>
         <div className="sector-info">
